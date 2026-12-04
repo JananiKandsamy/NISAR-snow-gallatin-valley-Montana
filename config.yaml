@@ -1,0 +1,60 @@
+# Run configuration for the NISAR snow / soil moisture assessment.
+# Paths are relative to the project root.
+
+study_area:
+  name: "Gallatin Valley, Montana"
+  # lon_min, lat_min, lon_max, lat_max (WGS84): valley floor and the Bridger,
+  # Gallatin and Madison range fronts
+  bbox: [-111.45, 45.35, -110.80, 45.95]
+  timezone: "America/Denver"
+
+# Used only if the study area has no usable image pair
+alternative_areas:
+  - {name: "Fairbanks, Alaska",          bbox: [-148.20, 64.60, -147.30, 65.00]}
+  - {name: "Upper Yellowstone, Wyoming", bbox: [-110.90, 44.40, -110.20, 44.90]}
+  - {name: "Saskatoon, Canada",          bbox: [-107.00, 51.90, -106.30, 52.30]}
+  - {name: "Northern Kazakhstan",        bbox: [69.00, 52.90, 70.00, 53.40]}
+
+search:
+  # VALIDATED: acquisitions from 2026-10-21; PROVISIONAL: from 2026-06-17;
+  # BETA: subset of 2025-10-17 to 2026-01-20. Duplicates keep the most mature product.
+  collections: ["NISAR_L2_GCOV_V1", "NISAR_L2_GCOV_PROVISIONAL_V1", "NISAR_L2_GCOV_BETA_V1"]
+  start: "2025-10-01"
+  end: "today"                      # date of the run
+  max_results: 200
+  # Snow-free reference: latest acquisition in this window, per track.
+  # Ends before the first storm (SNOTEL, 9-11 Oct 2026).
+  reference_window: ["2026-09-01", "2026-10-09"]
+  snow_window: ["2026-10-10", "today"]
+
+processing:
+  frequency: "A"
+  polarizations: ["HHHH", "HVHV"]   # falls back to VVVV/VHVH if HH/HV are absent
+  speckle_filter: "lee"             # "lee", "boxcar" or "none"
+  filter_size: 5
+  target_resolution_m: 40           # analysis grid spacing
+  max_local_slope_deg: 35           # steeper terrain is masked
+  snotel_window_pixels: 1           # (2n+1)^2 window at stations: 3 x 3 = 120 m
+
+snow:
+  # Rc threshold (dB) for the "backscatter decrease" class. From Nagler et al. (2016),
+  # Sentinel-1 C-band VV/VH; not validated for NISAR L-band HH/HV.
+  decrease_threshold_db: -2.0
+  threshold_sensitivity_db: [-1.0, -1.5, -2.0, -2.5, -3.0]
+  elevation_band_m: 100
+
+plots:
+  # Fig 6a: one elevation profile per period [label, track, local date].
+  # If empty, each track's date with the largest decrease is used.
+  fig6_periods:
+    - ["Mostly snow-free", "T085D", "2026-11-10"]
+    - ["Early storm", "T013D", "2026-10-12"]
+    - ["Light snow", "T019A", "2026-10-25"]
+    - ["Lasting snowpack", "T085D", "2026-11-22"]
+
+paths:
+  raw: "data/raw"
+  processed: "data/processed"
+  ancillary: "data/ancillary"
+  figures: "outputs/figures"
+  tables: "outputs/tables"
